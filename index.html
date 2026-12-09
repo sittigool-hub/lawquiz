@@ -318,6 +318,38 @@ function ls(k,v){
   catch(e){ return null; }
 }
 function thNum(n){ return (n||0).toLocaleString('th-TH'); }
+function photoSrc(p){ return (p && p.slice(0,5)==='data:') ? p : '/_blob/'+p; }
+/* Shrink a picked photo to a small square JPEG the page can keep by itself.
+   Used when the upload service is not available, so a profile photo still works. */
+function shrinkImage(file, side, quality){
+  side = side || 168; quality = quality || 0.78;
+  return new Promise((res, rej)=>{
+    const done = (src)=>{
+      try{
+        const c=document.createElement('canvas'); c.width=side; c.height=side;
+        const g=c.getContext('2d');
+        const w=src.width, h=src.height;
+        if(!w||!h) return rej(new Error('empty'));
+        const m=Math.min(w,h);
+        g.drawImage(src, (w-m)/2, (h-m)/2, m, m, 0, 0, side, side);
+        const out=c.toDataURL('image/jpeg', quality);
+        if(src.close) try{ src.close(); }catch(e){}
+        if(!out || out.length<40) return rej(new Error('encode'));
+        res(out);
+      }catch(e){ rej(e); }
+    };
+    if(window.createImageBitmap){
+      createImageBitmap(file, {imageOrientation:'from-image'}).then(done).catch(()=>fallback());
+    } else fallback();
+    function fallback(){
+      const url=URL.createObjectURL(file);
+      const im=new Image();
+      im.onload=()=>{ URL.revokeObjectURL(url); done(im); };
+      im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('decode')); };
+      im.src=url;
+    }
+  });
+}
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function pid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
 
@@ -529,7 +561,7 @@ function setChrome(){
   document.body.classList.toggle('norail', hideNav);
   const av=$('#meav');
   av.textContent=''; 
-  if(S.me.photo){ av.appendChild(el('img',{src:'/_blob/'+S.me.photo, alt:''})); }
+  if(S.me.photo){ av.appendChild(el('img',{src:photoSrc(S.me.photo), alt:''})); }
   else av.textContent=(S.me.nick||'?').trim().slice(0,1)||'?';
 }
 function wideNav(){ try{ return window.matchMedia('(min-width:980px)').matches; }catch(e){ return false; } }
@@ -622,7 +654,7 @@ function vHome(m){
   const hour=new Date().getHours();
   const greet = hour<11?'สวัสดีตอนเช้า':hour<17?'สวัสดีตอนบ่าย':'สวัสดีตอนเย็น';
   m.appendChild(el('div',{class:'card row'},[
-    (()=>{ const a=el('div',{class:'av lg'}); if(S.me.photo) a.appendChild(el('img',{src:'/_blob/'+S.me.photo,alt:''})); else a.textContent=nm.slice(0,1); return a; })(),
+    (()=>{ const a=el('div',{class:'av lg'}); if(S.me.photo) a.appendChild(el('img',{src:photoSrc(S.me.photo),alt:''})); else a.textContent=nm.slice(0,1); return a; })(),
     el('div',{class:'gro',style:'flex:1;min-width:0'},[
       el('div',{class:'mut sm',text:greet}),
       el('h1',{text:nm}),
@@ -704,7 +736,7 @@ function vSetup(m){
   m.appendChild(el('div',{class:'ban blue',text:'ตั้งชื่อที่อยากให้เพื่อนเห็นบนตารางอันดับ ใส่รูปได้ถ้าต้องการ แก้ไขภายหลังได้ที่หน้าของฉัน'}));
   const card=el('div',{class:'card'});
   const prev=el('div',{class:'av lg',style:'margin:0 auto 6px'});
-  function paint(){ prev.textContent=''; if(S.me.photo) prev.appendChild(el('img',{src:'/_blob/'+S.me.photo,alt:''})); else prev.textContent=(inp.value||'?').trim().slice(0,1)||'?'; }
+  function paint(){ prev.textContent=''; if(S.me.photo) prev.appendChild(el('img',{src:photoSrc(S.me.photo),alt:''})); else prev.textContent=(inp.value||'?').trim().slice(0,1)||'?'; }
   card.appendChild(el('div',{class:'center'},[prev]));
   const inp=el('input',{type:'text',maxlength:'24',placeholder:'เช่น ฝ้าย',value:S.me.nick||''});
   inp.oninput=paint;
@@ -715,14 +747,27 @@ function vSetup(m){
   const stat=el('div',{class:'mut xs',style:'margin-top:8px'});
   file.onchange=async ()=>{
     const f=file.files&&file.files[0]; if(!f) return;
-    if(!S.assets){ stat.textContent='ยังอัปโหลดรูปไม่ได้ในขณะนี้ ใช้ชื่อแสดงไปก่อนได้'; return; }
-    if(f.size>5*1024*1024){ stat.textContent='ไฟล์ใหญ่เกินไป เลือกรูปที่เล็กกว่า 5 MB'; return; }
-    stat.textContent='กำลังอัปโหลด';
-    try{ const r=await S.assets.upload(f); S.me.photo=r.id; paint(); stat.textContent='อัปโหลดเรียบร้อย'; }
-    catch(e){ stat.textContent='อัปโหลดไม่สำเร็จ ลองอีกครั้งหรือใช้ชื่อแสดงไปก่อน'; }
+    if(f.size>12*1024*1024){ stat.textContent='ไฟล์ใหญ่เกินไป เลือกรูปที่เล็กกว่า 12 MB'; return; }
+    stat.textContent='กำลังใส่รูป';
+    if(S.assets){
+      try{
+        const r=await S.assets.upload(f);
+        S.me.photo=r.id; paint(); save('me');
+        stat.textContent='ใส่รูปเรียบร้อย เพื่อนจะเห็นรูปนี้ด้วย';
+        file.value=''; return;
+      }catch(e){ /* fall through to keeping it on this device */ }
+    }
+    try{
+      S.me.photo=await shrinkImage(f);
+      paint(); save('me');
+      stat.textContent='ใส่รูปเรียบร้อย รูปนี้เก็บไว้ในเครื่องนี้ จึงเห็นได้เฉพาะบนเครื่องนี้';
+    }catch(e){
+      stat.textContent='อ่านไฟล์รูปนี้ไม่ได้ ลองเลือกรูปอื่น หรือถ่ายใหม่เป็นไฟล์ JPG';
+    }
+    file.value='';
   };
   card.appendChild(el('label',{class:'fl',text:'รูปโปรไฟล์ (ไม่ใส่ก็ได้)'}));
-  card.appendChild(el('div',{class:'btns'},[upBtn, S.me.photo? el('button',{class:'btn g sm',text:'ลบรูป',onclick:()=>{S.me.photo='';paint();}}):null]));
+  card.appendChild(el('div',{class:'btns'},[upBtn, S.me.photo? el('button',{class:'btn g sm',text:'ลบรูป',onclick:()=>{S.me.photo='';paint();save('me');stat.textContent='';}}):null]));
   card.appendChild(file); card.appendChild(stat);
   m.appendChild(card);
   paint();
@@ -1142,7 +1187,7 @@ function photoFor(uid){
 function avFor(uid, size){
   const a=el('div',{class:'av'+(size?' '+size:'')});
   const ph=photoFor(uid);
-  if(ph) a.appendChild(el('img',{src:'/_blob/'+ph,alt:''}));
+  if(ph) a.appendChild(el('img',{src:photoSrc(ph),alt:''}));
   else a.textContent=(nickFor(uid)||'?').trim().slice(0,1);
   return a;
 }
