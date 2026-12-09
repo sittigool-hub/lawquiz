@@ -230,6 +230,34 @@ label.fl{display:block;font-weight:700;font-size:.88rem;margin:14px 0 6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .22s ease-out}
+/* pop-up group chat */
+.iconbtn{position:relative}
+.badge{position:absolute;top:-2px;right:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--no);color:#fff;font-size:.62rem;font-weight:700;display:grid;place-items:center;line-height:1}
+.cpop{position:fixed;inset:0;z-index:80;background:rgba(10,18,32,.45);display:flex;align-items:flex-end;justify-content:center}
+.cbox{background:var(--card);width:100%;max-width:560px;height:82vh;height:82dvh;max-height:720px;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--sh)}
+.chead{display:flex;align-items:center;gap:6px;padding:10px 10px 10px 12px;border-bottom:1px solid var(--line);flex:none}
+.chead .sp{flex:1}
+.gsel{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:10px;background:var(--bg);font-weight:700;font-size:.95rem;max-width:62%}
+.gsel .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsel .ar{font-size:.7rem;color:var(--ink3);flex:none}
+.iconbtn.sm{width:34px;height:34px}
+.iconbtn.sm svg{width:19px;height:19px}
+.cbody{flex:1;overflow-y:auto;padding:14px 13px;-webkit-overflow-scrolling:touch}
+.cfoot{flex:none;display:flex;gap:8px;align-items:flex-end;padding:10px 11px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.cfoot textarea{min-height:0;height:44px;max-height:120px;padding:11px 13px;border-radius:14px;resize:none}
+.csend{flex:none;width:44px;height:44px;border-radius:50%;background:var(--blue);display:grid;place-items:center}
+.csend svg{width:21px;height:21px;fill:#fff;stroke:none}
+html[data-t="dark"] .csend{background:var(--gold)}
+html[data-t="dark"] .csend svg{fill:#10213a}
+.gmenu{position:fixed;inset:0;z-index:90;background:rgba(10,18,32,.5);display:flex;align-items:center;justify-content:center;padding:18px}
+.gmenu .inner{background:var(--card);border-radius:16px;width:100%;max-width:420px;max-height:84vh;max-height:84dvh;overflow:auto;padding:16px}
+.cday{text-align:center;font-size:.72rem;color:var(--ink3);margin:12px 0 9px}
+.cempty{text-align:center;color:var(--ink3);font-size:.9rem;padding:28px 10px;line-height:1.8}
+@media (min-width:720px){
+  .cpop{align-items:flex-end;justify-content:flex-end;padding:0 18px 18px;background:rgba(10,18,32,.28)}
+  .cbox{border-radius:18px;max-width:420px;height:70vh;height:70dvh}
+  .cfoot{padding-bottom:10px}
+}
 /* iPad portrait and up: roomier reading, bottom tab bar stays */
 @media (min-width:720px){
   body{font-size:17.5px}
@@ -274,6 +302,7 @@ label.fl{display:block;font-weight:700;font-size:.88rem;margin:14px 0 6px}
     <button class="iconbtn hide" id="back" aria-label="ย้อนกลับ"><svg viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg></button>
     <div class="brand" id="brand"><span class="mk">นบ</span><span>ติวกฎหมาย ปี 1</span></div>
     <div class="sp"></div>
+    <button class="iconbtn" id="chatbtn" aria-label="แชทกลุ่ม"><svg viewBox="0 0 24 24"><path d="M20.5 12.2c0 3.9-3.8 7-8.5 7-1 0-2-.1-2.9-.4L4 20.5l1.4-3.6C4 15.6 3.5 14 3.5 12.2c0-3.9 3.8-7 8.5-7s8.5 3.1 8.5 7z"/></svg><span class="badge hide" id="chatbadge"></span></button>
     <button class="iconbtn" id="theme" aria-label="สลับธีม"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg></button>
     <button class="av" id="meav" aria-label="โปรไฟล์">?</button>
   </div>
@@ -281,6 +310,21 @@ label.fl{display:block;font-weight:700;font-size:.88rem;margin:14px 0 6px}
 
 <main id="app" class="wrap" aria-live="polite"></main>
 
+<div class="cpop hide" id="cpop" role="dialog" aria-label="แชทกลุ่ม" aria-modal="false">
+  <div class="cbox">
+    <div class="chead">
+      <button class="gsel" id="cgsel"></button>
+      <div class="sp"></div>
+      <button class="iconbtn sm" id="cgmenu" aria-label="จัดการกลุ่ม"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+      <button class="iconbtn sm" id="cclose" aria-label="ปิดแชท"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="cbody" id="cbody"></div>
+    <div class="cfoot">
+      <textarea id="cin" rows="1" placeholder="พิมพ์ข้อความ"></textarea>
+      <button class="csend" id="csend" aria-label="ส่ง"><svg viewBox="0 0 24 24"><path d="M4 11.5 20 4l-7.5 16-2-6.5z"/></svg></button>
+    </div>
+  </div>
+</div>
 <div class="dock hide" id="dock"><div class="wrap" id="dockin"></div></div>
 
 <nav class="tabs" id="tabs">
@@ -368,6 +412,7 @@ const S = {
   quiz:null, dirty:{},
   /* phase 2 */
   essays:[], chat:[], files:[], gens:[], plan:{dates:{}, mins:30},
+  groups:[], joined:['all'], peerGroups:[], seen:{}, gid:'all', chatOpen:false,
   peerChat:[], peerFiles:[], peerGens:[], peerEssays:[],
   bank:{essays:null, cards:null},
   cardRun:null, essayRun:null,
@@ -390,6 +435,7 @@ function localSave(){
   ls('lq.rooms', S.rooms); ls('lq.runs', S.runs);
   ls('lq.essays', S.essays); ls('lq.files', S.files);
   ls('lq.gens', S.gens); ls('lq.plan', S.plan); ls('lq.chat', S.chat);
+  ls('lq.groups', S.groups); ls('lq.joined', S.joined); ls('lq.seen', S.seen); ls('lq.gid', S.gid);
 }
 function localLoad(){
   const a=ls('lq.me'); if(a) S.me=Object.assign(S.me,a);
@@ -402,6 +448,10 @@ function localLoad(){
   const h=ls('lq.gens'); if(Array.isArray(h)) S.gens=h;
   const i=ls('lq.chat'); if(Array.isArray(i)) S.chat=i;
   const j=ls('lq.plan'); if(j) S.plan=Object.assign(S.plan,j);
+  const k=ls('lq.groups'); if(Array.isArray(k)) S.groups=k;
+  const l=ls('lq.joined'); if(Array.isArray(l)&&l.length) S.joined=l;
+  const n2=ls('lq.seen'); if(n2) S.seen=n2;
+  const o=ls('lq.gid'); if(typeof o==='string') S.gid=o;
 }
 let saveTimer=null;
 function save(what){
@@ -427,6 +477,7 @@ async function flush(){
   if(d.files) jobs.push(S.db.doc('files/'+S.uid).set({items:S.files, up:Date.now()}));
   if(d.gens) jobs.push(S.db.doc('gen/'+S.uid).set({items:S.gens, up:Date.now()}));
   if(d.plan) jobs.push(S.db.doc('plan/'+S.uid).set({dates:S.plan.dates||{}, mins:S.plan.mins||30, up:Date.now()}));
+  if(d.groups) jobs.push(S.db.doc('groups/'+S.uid).set({items:S.groups, joined:S.joined, up:Date.now()}));
   try{ await Promise.all(jobs); }catch(e){ /* keep local copy; retry on next save */ }
 }
 
@@ -443,6 +494,7 @@ async function boot(){
   }
   render();
   wireChrome();
+  wireChat();
   loadBank('cards').then(()=>renderIfVisible());
   connect();
 }
@@ -485,10 +537,10 @@ async function connect(){
 }
 async function pullMine(){
   const get = async (p)=>{ try{ const s=await S.db.doc(p).get(); return s&&s.exists? s.data() : null; }catch(e){ return null; } };
-  const [p,pr,n,c,h,rm,ru,es,ch,fl,gn,pl] = await Promise.all([
+  const [p,pr,n,c,h,rm,ru,es,ch,fl,gn,pl,gr] = await Promise.all([
     get('profiles/'+S.uid), get('progress/'+S.uid), get('notes/'+S.uid),
     get('comments/'+S.uid), get('helpful/'+S.uid), get('rooms/'+S.uid), get('roomruns/'+S.uid),
-    get('essays/'+S.uid), get('chat/'+S.uid), get('files/'+S.uid), get('gen/'+S.uid), get('plan/'+S.uid)
+    get('essays/'+S.uid), get('chat/'+S.uid), get('files/'+S.uid), get('gen/'+S.uid), get('plan/'+S.uid), get('groups/'+S.uid)
   ]);
   if(p){ S.me.nick=p.nick||S.me.nick; S.me.photo=p.photo||S.me.photo; S.me.joined=p.joined||S.me.joined; }
   if(pr){
@@ -505,6 +557,10 @@ async function pullMine(){
   if(fl&&Array.isArray(fl.items)&&fl.items.length>=S.files.length) S.files=fl.items;
   if(gn&&Array.isArray(gn.items)&&gn.items.length>=S.gens.length) S.gens=gn.items;
   if(pl){ S.plan.dates=Object.assign({}, S.plan.dates, pl.dates||{}); if(pl.mins) S.plan.mins=pl.mins; }
+  if(gr){
+    if(Array.isArray(gr.items)&&gr.items.length>=S.groups.length) S.groups=gr.items;
+    if(Array.isArray(gr.joined)&&gr.joined.length>=S.joined.length) S.joined=gr.joined;
+  }
   localSave();
 }
 let subbed=false;
@@ -520,12 +576,14 @@ function subscribe(){
   sub('rooms', s=>{ const out=[]; s.docs.forEach(d=>{ if(d.id===S.uid) return; (d.data()||{}).items?.forEach(it=> out.push(Object.assign({},it,{by:d.id}))); }); S.peerRooms=out; });
   sub('roomruns', s=>{ const out=[]; s.docs.forEach(d=>{ (d.data()||{}).items?.forEach(it=> out.push(Object.assign({},it,{by:d.id}))); }); S.peerRuns=out; });
   sub('chat', s=>{ const out=[]; s.docs.forEach(d=>{ if(d.id===S.uid) return; (d.data()||{}).items?.forEach(it=> out.push(Object.assign({},it,{by:d.id}))); }); S.peerChat=out; });
+  sub('groups', s=>{ const out=[]; s.docs.forEach(d=>{ if(d.id===S.uid) return; (d.data()||{}).items?.forEach(it=> out.push(Object.assign({},it,{by:d.id}))); }); S.peerGroups=out; });
   sub('files', s=>{ const out=[]; s.docs.forEach(d=>{ if(d.id===S.uid) return; (d.data()||{}).items?.forEach(it=> out.push(Object.assign({},it,{by:d.id}))); }); S.peerFiles=out; });
   sub('gen', s=>{ const out=[]; s.docs.forEach(d=>{ if(d.id===S.uid) return; (d.data()||{}).items?.forEach(it=>{ if(it.shared) out.push(Object.assign({},it,{by:d.id})); }); }); S.peerGens=out; });
   sub('essays', s=>{ const out=[]; s.docs.forEach(d=>{ if(d.id===S.uid) return; (d.data()||{}).items?.forEach(it=>{ if(it.shared) out.push(Object.assign({},it,{by:d.id})); }); }); S.peerEssays=out; });
 }
 let rafQ=null;
 function renderIfVisible(){
+  try{ paintChat(); }catch(e){}
   if(S.view==='quiz') return;
   clearTimeout(rafQ); rafQ=setTimeout(render, 120);
 }
@@ -1357,7 +1415,7 @@ function vArena(m){
   const fs=S.files.concat(S.peerFiles).length;
   const hub=el('div',{class:'card pad0'});
   hub.appendChild(rowBtn('แข่งขันข้อสอบ','สร้างห้อง บอกรหัสให้เพื่อน ทำชุดเดียวกัน',()=>go('compete'), open? open+' ห้องเปิด' : null));
-  hub.appendChild(rowBtn('แชทกลุ่ม','ถามตอบกันระหว่างอ่าน แยกตามวิชา',()=>go('chat'), msgs? msgs+' ข้อความ' : null));
+  hub.appendChild(rowBtn('แชทกลุ่ม','ถามตอบกันระหว่างอ่าน สร้างได้หลายกลุ่ม เปิดคุยจากหน้าไหนก็ได้',()=>openChat(), msgs? msgs+' ข้อความ' : null));
   hub.appendChild(rowBtn('คลังไฟล์','ชีทอาจารย์ สรุป รูปโน้ต แชร์ให้กันในกลุ่ม',()=>go('files'), fs? fs+' ไฟล์' : null));
   hub.appendChild(rowBtn('อันดับคะแนน','ดูคะแนนรวมของทุกคนในกลุ่ม',()=>go('board')));
   m.appendChild(hub);
@@ -2071,57 +2129,8 @@ function vGenSet(m){
 }
 
 /* ============ STUDY GROUP CHAT ============ */
-function vChat(m){
-  m.appendChild(el('div',{class:'sec'},[el('h2',{text:'แชทกลุ่ม'})]));
-  let filt=ls('lq.chatSubj')||'all';
-  const chips=el('div',{class:'chips'});
-  const mk=(k,lab)=>{
-    const b=el('button',{class:'chip','aria-pressed':String(k===filt),text:lab});
-    b.onclick=()=>{ filt=k; ls('lq.chatSubj',k); render(); };
-    return b;
-  };
-  chips.appendChild(mk('all','ทุกวิชา'));
-  S.index.subjects.forEach(sb=> chips.appendChild(mk(sb.id, sb.short)));
-  m.appendChild(chips);
-
-  const msgs=S.chat.map(x=>Object.assign({},x,{by:S.uid}))
-    .concat(S.peerChat)
-    .filter(x=> filt==='all' || x.subj===filt)
-    .sort((a,b)=>(a.at||0)-(b.at||0)).slice(-120);
-  const list=el('div',{class:'card',style:'margin-top:14px;min-height:180px'});
-  if(!msgs.length){
-    list.appendChild(el('div',{class:'center mut sm',style:'padding:24px 0',text: S.online? 'ยังไม่มีข้อความ เริ่มถามอะไรก็ได้ เช่น ข้อไหนที่ยังไม่เข้าใจ' : 'ยังไม่ได้เชื่อมบัญชี ข้อความจะเก็บไว้ในเครื่องนี้ก่อน'}));
-  }
-  let lastDay='';
-  msgs.forEach(x=>{
-    const dk=todayKey(new Date(x.at||0));
-    if(dk!==lastDay){ lastDay=dk; list.appendChild(el('div',{class:'center mut xs',style:'margin:10px 0 8px',text: dk===todayKey()? 'วันนี้' : dk})); }
-    const mine=(x.by===S.uid)||!x.by;
-    const sbm=S.index.subjects.find(y=>y.id===x.subj);
-    list.appendChild(el('div',{class:'bub'+(mine?' me':'')},[
-      el('div',{class:'who',text:nickFor(x.by)+(sbm? ' · '+sbm.short : '')}),
-      el('div',{text:String(x.text||'')})
-    ]));
-  });
-  m.appendChild(list);
-
-  const sel=el('select');
-  sel.appendChild(el('option',{value:'',text:'ไม่ระบุวิชา'}));
-  S.index.subjects.forEach(sb=> sel.appendChild(el('option',{value:sb.id,text:sb.short})));
-  if(filt!=='all') sel.value=filt;
-  const inp=el('textarea',{rows:'3',placeholder:'พิมพ์ข้อความ'});
-  const send=()=>{
-    const t=inp.value.trim(); if(!t) return;
-    S.chat.push({id:pid(), text:t.slice(0,1200), subj:sel.value||'', at:Date.now()});
-    if(S.chat.length>300) S.chat=S.chat.slice(-300);
-    inp.value=''; save('chat'); render();
-  };
-  m.appendChild(el('div',{class:'card',style:'margin-top:14px'},[
-    sel, inp,
-    el('button',{class:'btn block',style:'margin-top:11px',text:'ส่ง',onclick:send})
-  ]));
-  m.appendChild(el('div',{class:'ban',style:'margin-top:14px',text:'ข้อความที่ส่งแล้วจะเห็นได้ทุกคนที่เข้าหน้านี้ ลบย้อนหลังไม่ได้ ฝากไฟล์หรือรูปให้ใช้คลังไฟล์'}));
-}
+/* chat lives in the pop-up panel now; this route just opens it */
+function vChat(m){ go('arena', null, true); setTimeout(()=>openChat(), 0); }
 
 /* ============ SHARED FILE LIBRARY ============ */
 function allFiles(){
@@ -2204,6 +2213,185 @@ async function uploadFile(){
   sh.appendChild(el('div',{class:'btns',style:'margin-top:18px'},[ok, el('button',{class:'btn g',text:'ยกเลิก',onclick:()=>d.remove()})]));
   d.appendChild(sh); d.onclick=e=>{ if(e.target===d) d.remove(); };
   document.body.appendChild(d);
+}
+
+/* ============ POP-UP GROUP CHAT ============ */
+const GEN_GROUP = {id:'all', name:'ห้องรวม', code:'', subj:'', open:true};
+function allGroups(){
+  const mine=S.groups.map(g=>Object.assign({},g,{mine:true, by:S.uid}));
+  const seen={};
+  const out=[GEN_GROUP];
+  mine.concat(S.peerGroups).forEach(g=>{ if(g&&g.id&&!seen[g.id]){ seen[g.id]=1; out.push(g); } });
+  return out;
+}
+function myGroups(){ return allGroups().filter(g=> g.id==='all' || S.joined.indexOf(g.id)>=0); }
+function groupById(id){ return allGroups().find(g=>g.id===id) || GEN_GROUP; }
+function msgsIn(gid){
+  return S.chat.map(x=>Object.assign({},x,{by:S.uid}))
+    .concat(S.peerChat)
+    .filter(x=> (x.gid||'all')===gid)
+    .sort((a,b)=>(a.at||0)-(b.at||0));
+}
+function unreadIn(gid){
+  const since=(S.seen||{})[gid]||0;
+  return msgsIn(gid).filter(x=> x.by!==S.uid && (x.at||0)>since).length;
+}
+function unreadTotal(){ let n=0; myGroups().forEach(g=> n+=unreadIn(g.id)); return n; }
+function paintBadge(){
+  const b=$('#chatbadge'); if(!b) return;
+  const n=unreadTotal();
+  b.textContent = n>99? '99+' : String(n);
+  b.classList.toggle('hide', n<1);
+}
+function openChat(gid){
+  if(gid) S.gid=gid;
+  if(!myGroups().some(g=>g.id===S.gid)) S.gid='all';
+  S.chatOpen=true;
+  $('#cpop').classList.remove('hide');
+  paintChat();
+  setTimeout(()=>{ const i=$('#cin'); if(i) i.focus(); }, 60);
+}
+function closeChat(){
+  S.chatOpen=false;
+  $('#cpop').classList.add('hide');
+  paintBadge();
+}
+function markSeen(gid){
+  const list=msgsIn(gid);
+  const last=list.length? (list[list.length-1].at||0) : 0;
+  S.seen=S.seen||{}; S.seen[gid]=Math.max(S.seen[gid]||0, last, Date.now()-1);
+  ls('lq.seen', S.seen);
+}
+function paintChat(){
+  paintBadge();
+  if(!S.chatOpen) return;
+  const g=groupById(S.gid);
+  const sel=$('#cgsel');
+  sel.textContent='';
+  const un=myGroups().reduce((a,x)=> a + (x.id===S.gid?0:unreadIn(x.id)), 0);
+  sel.appendChild(el('span',{class:'nm',text:g.name}));
+  sel.appendChild(el('span',{class:'ar',text: un? 'อีก '+un+' ใหม่' : 'เปลี่ยนกลุ่ม'}));
+  const body=$('#cbody');
+  const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+  body.textContent='';
+  const list=msgsIn(S.gid);
+  if(!list.length){
+    body.appendChild(el('div',{class:'cempty',text: S.online
+      ? 'ยังไม่มีข้อความในกลุ่มนี้ ลองเริ่มด้วยคำถามที่ติดอยู่ เช่น ข้อไหนที่ยังไม่เข้าใจ'
+      : 'ยังไม่ได้เชื่อมบัญชี ข้อความจะเก็บไว้ในเครื่องนี้ก่อน เพื่อนจะยังไม่เห็น'}));
+  }
+  let lastDay='';
+  list.slice(-200).forEach(x=>{
+    const dk=todayKey(new Date(x.at||0));
+    if(dk!==lastDay){ lastDay=dk; body.appendChild(el('div',{class:'cday',text: dk===todayKey()?'วันนี้':dk})); }
+    const mine=(x.by===S.uid)||!x.by;
+    body.appendChild(el('div',{class:'bub'+(mine?' me':'')},[
+      mine? null : el('div',{class:'who',text:nickFor(x.by)}),
+      el('div',{text:String(x.text||'')})
+    ]));
+  });
+  if(atBottom || !list.length) body.scrollTop = body.scrollHeight;
+  markSeen(S.gid);
+  paintBadge();
+}
+function sendChat(){
+  const i=$('#cin'); const t=(i.value||'').trim();
+  if(!t) return;
+  S.chat.push({id:pid(), text:t.slice(0,1200), gid:S.gid, at:Date.now()});
+  if(S.chat.length>400) S.chat=S.chat.slice(-400);
+  i.value=''; i.style.height='44px';
+  save('chat'); paintChat();
+}
+function groupMenu(note){
+  const d=el('div',{class:'gmenu'});
+  const inner=el('div',{class:'inner'});
+  inner.appendChild(el('h2',{text:'กลุ่มแชท'}));
+  inner.appendChild(el('div',{class:'mut sm',style:'margin:6px 0 12px',text:'แยกเรื่องคุยเป็นกลุ่มได้หลายกลุ่ม เพื่อนที่เปิดลิงก์เดียวกันจะเห็นกลุ่มที่เปิดอยู่ แล้วกดเข้าร่วมได้เลย หรือจะบอกรหัส 4 ตัวให้เขาใส่ก็ได้ ทุกคนที่มีลิงก์อ่านข้อความได้ จึงอย่าคุยเรื่องส่วนตัวในนี้'}));
+  if(note) inner.appendChild(el('div',{class:'ban blue',style:'margin:0 0 12px',text:note}));
+  const list=el('div',{class:'card pad0',style:'margin:0'});
+  myGroups().forEach(g=>{
+    const un=unreadIn(g.id);
+    const row=el('button',{class:'lrow',onclick:()=>{ S.gid=g.id; ls('lq.gid',g.id); d.remove(); paintChat(); }},[
+      el('span',{class:'gro'},[
+        el('div',{class:'ti b',text:g.name}),
+        el('div',{class:'mut xs',text:[g.id==='all'?'ทุกคนที่เปิดลิงก์นี้อยู่ในห้องนี้':'รหัสเข้ากลุ่ม '+g.code, msgsIn(g.id).length+' ข้อความ'].join(' · ')})
+      ]),
+      un? el('span',{class:'tag no',text:String(un)}) : (g.id===S.gid? el('span',{class:'tag ok',text:'อยู่ในกลุ่มนี้'}) : null)
+    ]);
+    list.appendChild(row);
+  });
+  inner.appendChild(list);
+
+  /* groups other people made that this person has not joined yet */
+  const others=allGroups().filter(g=> g.id!=='all' && S.joined.indexOf(g.id)<0);
+  if(others.length){
+    inner.appendChild(el('div',{class:'mut sm b',style:'margin:16px 0 6px',text:'กลุ่มอื่นที่เปิดอยู่'}));
+    const ol=el('div',{class:'card pad0',style:'margin:0'});
+    others.forEach(g=>{
+      ol.appendChild(el('button',{class:'lrow',onclick:()=>{
+        if(S.joined.indexOf(g.id)<0) S.joined.push(g.id);
+        S.gid=g.id; ls('lq.gid',g.id); save('groups');
+        d.remove(); paintChat();
+      }},[
+        el('span',{class:'gro'},[
+          el('div',{class:'ti b',text:g.name}),
+          el('div',{class:'mut xs',text:'สร้างโดย '+nickFor(g.by)+' · รหัส '+g.code})
+        ]),
+        el('span',{class:'tag',text:'เข้าร่วม'})
+      ]));
+    });
+    inner.appendChild(ol);
+  }
+
+  const nm=el('input',{type:'text',maxlength:'32',placeholder:'เช่น ติวหนี้ก่อนสอบ'});
+  inner.appendChild(el('label',{class:'fl',text:'สร้างกลุ่มใหม่'}));
+  inner.appendChild(nm);
+  const stat=el('div',{class:'mut sm',style:'margin-top:8px'});
+  inner.appendChild(el('button',{class:'btn block',style:'margin-top:10px',text:'สร้างกลุ่ม',onclick:()=>{
+    const v=nm.value.trim(); if(!v){ nm.focus(); return; }
+    const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code=''; for(let k=0;k<4;k++) code+=AB[Math.floor(Math.random()*AB.length)];
+    const g={id:pid(), code, name:v, at:Date.now()};
+    S.groups.unshift(g); S.joined.push(g.id); S.gid=g.id;
+    ls('lq.gid',g.id); save('groups'); nm.value='';
+    d.remove(); paintChat();
+    groupMenu('สร้างกลุ่ม '+v+' แล้ว รหัสเข้ากลุ่มคือ '+code+' บอกรหัสนี้ให้เพื่อนที่เปิดลิงก์เดียวกัน แล้วให้เขากดไอคอนแชทแล้วใส่รหัสในช่องเข้าร่วมด้วยรหัส');
+  }}));
+
+  const jc=el('input',{type:'text',maxlength:'6',placeholder:'รหัสกลุ่ม 4 ตัว'});
+  inner.appendChild(el('label',{class:'fl',text:'เข้าร่วมด้วยรหัส'}));
+  inner.appendChild(jc);
+  const jm=el('div',{class:'mut sm',style:'margin-top:8px'});
+  inner.appendChild(el('button',{class:'btn g block',style:'margin-top:10px',text:'เข้าร่วมกลุ่ม',onclick:()=>{
+    const code=jc.value.trim().toUpperCase();
+    const g=allGroups().find(x=>x.code&&x.code===code);
+    if(!g){ jm.textContent='ไม่พบกลุ่มรหัสนี้ ถ้าเพื่อนเพิ่งสร้าง ให้รอสักครู่แล้วลองอีกครั้ง'; return; }
+    if(S.joined.indexOf(g.id)<0) S.joined.push(g.id);
+    S.gid=g.id; ls('lq.gid',g.id); save('groups');
+    d.remove(); paintChat();
+  }}));
+  inner.appendChild(jm); inner.appendChild(stat);
+  const close=el('button',{class:'btn g block',id:'gmclose',style:'margin-top:16px',text:'ปิด',onclick:()=>{ d.remove(); document.removeEventListener('keydown', esc); }});
+  inner.appendChild(close);
+  d.appendChild(inner);
+  d.onclick=e=>{ if(e.target===d){ d.remove(); document.removeEventListener('keydown', esc); } };
+  function esc(e){ if(e.key==='Escape'){ e.stopPropagation(); d.remove(); document.removeEventListener('keydown', esc); } }
+  document.addEventListener('keydown', esc);
+  document.querySelectorAll('.gmenu').forEach(x=>{ if(x!==d) x.remove(); });
+  document.body.appendChild(d);
+  setTimeout(()=>nm.focus(), 60);
+}
+function wireChat(){
+  $('#chatbtn').onclick=()=>{ S.chatOpen? closeChat() : openChat(); };
+  $('#cclose').onclick=closeChat;
+  $('#cgmenu').onclick=groupMenu;
+  $('#cgsel').onclick=groupMenu;
+  $('#csend').onclick=sendChat;
+  $('#cpop').onclick=e=>{ if(e.target===$('#cpop')) closeChat(); };
+  const i=$('#cin');
+  i.oninput=()=>{ i.style.height='44px'; i.style.height=Math.min(120, i.scrollHeight)+'px'; };
+  i.onkeydown=e=>{ if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendChat(); } };
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && S.chatOpen) closeChat(); });
+  paintBadge();
 }
 
 boot();
