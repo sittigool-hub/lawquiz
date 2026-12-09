@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ติวกฎหมาย ปี 1</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ติวกฎหมาย">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1526" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
 <style>
 :root{
   --ink:#10213a; --ink2:#2c4160; --ink3:#5d718e;
@@ -25,6 +34,8 @@ html[data-t="dark"]{
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.chip,.opt,.lrow,a{touch-action:manipulation}
 body{
   background:var(--bg); color:var(--ink);
   font-family:system-ui,-apple-system,"Sarabun","Noto Sans Thai","IBM Plex Sans Thai",Segoe UI,sans-serif;
@@ -219,6 +230,41 @@ label.fl{display:block;font-weight:700;font-size:.88rem;margin:14px 0 6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .22s ease-out}
+/* iPad portrait and up: roomier reading, bottom tab bar stays */
+@media (min-width:720px){
+  body{font-size:17.5px}
+  .wrap{max-width:790px}
+  .qtext{font-size:1.2rem}
+  .opt{padding:15px 16px}
+  .flip{min-height:min(52vh,600px);padding:44px 34px}
+  .flip .sec-no{font-size:42px}
+  .flip .cr-b{font-size:16.5px;line-height:1.85}
+  .stat{gap:14px}
+  textarea{min-height:140px}
+}
+/* iPad landscape and desktop: the tab bar becomes a side rail */
+@media (min-width:980px){
+  body{padding-bottom:40px}
+  .wrap{max-width:860px}
+  nav.tabs{top:0;bottom:0;right:auto;width:228px;border-top:0;border-right:1px solid var(--line);padding-bottom:0;padding-top:58px;overflow-y:auto;z-index:45}
+  nav.tabs .wrap{flex-direction:column;min-height:0;max-width:none;padding:14px 12px;gap:5px}
+  nav.tabs button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:13px;padding:13px 15px;border-radius:12px;font-size:.95rem;font-weight:600}
+  nav.tabs button svg{width:22px;height:22px}
+  nav.tabs button[aria-current="page"]{background:var(--blue-soft);font-weight:700}
+  html[data-t="dark"] nav.tabs button[aria-current="page"]{background:var(--gold-soft)}
+  header.top{padding-left:228px;z-index:50}
+  main#app{padding-left:228px}
+  .dock{left:228px;padding-bottom:14px}
+  .dock.above{bottom:0}
+  .dock .wrap{justify-content:flex-start}
+  .dock .btn,.dock .btn.block{flex:0 1 330px;max-width:330px}
+  body.norail header.top{padding-left:0}
+  body.norail main#app{padding-left:16px}
+  body.norail .dock{left:0}
+  .flip{min-height:min(56vh,560px);padding:44px 36px}
+  .flip .sec-no{font-size:44px}
+}
+@media (min-width:1280px){ .wrap{max-width:940px} }
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
@@ -462,6 +508,11 @@ function wireChrome(){
   $('#brand').onclick=()=>go('home');
   $('#back').onclick=()=>{ const p=S.stack.pop(); go(p||'home', null, true); };
   $$('#tabs button').forEach(b=> b.onclick=()=>go(b.dataset.v));
+  let rt=null, lastWide=wideNav();
+  window.addEventListener('resize', ()=>{
+    clearTimeout(rt);
+    rt=setTimeout(()=>{ const w=wideNav(); if(w!==lastWide){ lastWide=w; render(); } }, 160);
+  });
 }
 function go(v, arg, noPush){
   if(!noPush && v!==S.view) S.stack.push(S.view);
@@ -473,25 +524,29 @@ function setChrome(){
   $('#back').classList.toggle('hide', !deep);
   $('#brand').classList.toggle('hide', deep);
   $$('#tabs button').forEach(b=> b.setAttribute('aria-current', b.dataset.v===S.view?'page':'false'));
-  $('#tabs').classList.toggle('hide', S.view==='quiz');
+  const hideNav = S.view==='quiz';
+  $('#tabs').classList.toggle('hide', hideNav);
+  document.body.classList.toggle('norail', hideNav);
   const av=$('#meav');
   av.textContent=''; 
   if(S.me.photo){ av.appendChild(el('img',{src:'/_blob/'+S.me.photo, alt:''})); }
   else av.textContent=(S.me.nick||'?').trim().slice(0,1)||'?';
 }
+function wideNav(){ try{ return window.matchMedia('(min-width:980px)').matches; }catch(e){ return false; } }
 function dock(nodes){
   const d=$('#dock'), i=$('#dockin'); i.textContent='';
   const tabsHidden = $('#tabs').classList.contains('hide');
+  const wide = wideNav();
   const arr = !nodes ? [] : (Array.isArray(nodes)? nodes.filter(Boolean) : [nodes]);
   if(!arr.length){
     d.classList.add('hide');
-    document.body.style.paddingBottom = tabsHidden ? '24px' : '84px';
+    document.body.style.paddingBottom = wide ? '40px' : (tabsHidden ? '24px' : '84px');
     return;
   }
   arr.forEach(n=>i.appendChild(n));
   d.classList.remove('hide');
-  d.classList.toggle('above', !tabsHidden);
-  document.body.style.paddingBottom = tabsHidden ? '92px' : '148px';
+  d.classList.toggle('above', !wide && !tabsHidden);
+  document.body.style.paddingBottom = wide ? '104px' : (tabsHidden ? '92px' : '148px');
 }
 
 /* ============ progress helpers ============ */
@@ -1294,8 +1349,8 @@ function vCompete(m){
   dock(el('button',{class:'btn block',text:'สร้างห้องแข่ง',onclick:newRoom}));
 }
 async function newRoom(){
-  const d=el('div',{style:'position:fixed;inset:0;z-index:90;background:rgba(10,18,32,.55);display:flex;align-items:flex-end;overflow:auto'});
-  const sheet=el('div',{style:'background:var(--card);width:100%;max-width:720px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto'});
+  const d=el('div',{style:'position:fixed;inset:0;z-index:90;background:rgba(10,18,32,.55);display:flex;align-items:flex-end;justify-content:center;overflow:auto'});
+  const sheet=el('div',{style:'background:var(--card);width:100%;max-width:720px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;overflow:auto'});
   sheet.appendChild(el('h2',{text:'สร้างห้องแข่ง'}));
   const ti=el('input',{type:'text',placeholder:'เช่น ติวหนี้ก่อนสอบกลางภาค',maxlength:'48'});
   sheet.appendChild(el('label',{class:'fl',text:'ชื่อกิจกรรม'})); sheet.appendChild(ti);
@@ -2068,8 +2123,8 @@ function vFiles(m){
 }
 async function uploadFile(){
   if(!S.assets){ alert('ตอนนี้อัปโหลดไฟล์ยังไม่ได้ ถ้าเพิ่งเปิดหน้ามา ลองรอสักครู่แล้วกดอีกครั้ง'); return; }
-  const d=el('div',{style:'position:fixed;inset:0;z-index:90;background:rgba(10,18,32,.55);display:flex;align-items:flex-end;overflow:auto'});
-  const sh=el('div',{style:'background:var(--card);width:100%;max-width:720px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto'});
+  const d=el('div',{style:'position:fixed;inset:0;z-index:90;background:rgba(10,18,32,.55);display:flex;align-items:flex-end;justify-content:center;overflow:auto'});
+  const sh=el('div',{style:'background:var(--card);width:100%;max-width:720px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;overflow:auto'});
   sh.appendChild(el('h2',{text:'อัปโหลดเข้าคลังไฟล์'}));
   const fi=el('input',{type:'file',accept:'image/*,application/pdf,.txt,.md,.csv'});
   const nm=el('input',{type:'text',placeholder:'เช่น ชีทบทที่ 3 อาจารย์สมศรี',maxlength:'70'});
